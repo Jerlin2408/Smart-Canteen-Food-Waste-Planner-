@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Canteen Food Waste Planner</title>
+<style>
+:root{--green:#16a34a;--dark:#0f1f17;--gd:#14532d;--gl:#dcfce7;--bg:#f4faf6;--muted:#6b7280;--warn:#f59e0b;--bad:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:#1f2937;display:flex;min-height:100vh}
+nav{width:230px;background:linear-gradient(180deg,var(--dark),var(--gd));color:#e8f5ec;padding:20px 12px;flex-shrink:0}
+nav h2{font-size:1.1rem;margin:0 0 20px 8px}
+nav button{display:block;width:100%;text-align:left;background:none;border:none;color:#e8f5ec;padding:10px 12px;border-radius:10px;font-size:.95rem;cursor:pointer;margin-bottom:4px}
+nav button:hover,nav button.active{background:rgba(255,255,255,.15)}
+main{flex:1;padding:22px;overflow:auto}
+.banner{background:linear-gradient(120deg,var(--dark),var(--green));color:#fff;padding:20px 26px;border-radius:16px;margin-bottom:16px}
+.banner h1{margin:0;font-size:1.6rem}.banner p{margin:4px 0 0;opacity:.85}
+.badge{background:#fef3c7;color:#92400e;padding:2px 10px;border-radius:20px;font-size:.75rem;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.card{background:#fff;border-left:5px solid var(--green);border-radius:12px;padding:14px 16px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.card.warn{border-color:var(--warn)}.card.bad{border-color:var(--bad)}
+.card .l{font-size:.75rem;color:var(--muted);text-transform:uppercase}.card .v{font-size:1.6rem;font-weight:700}
+.box{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.07);margin-bottom:16px}
+.box h3{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:10px}
+label{font-size:.8rem;color:var(--muted);display:block;margin-bottom:3px}
+input,select{padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:.95rem}
+button.btn{background:var(--green);color:#fff;border:none;border-radius:10px;padding:9px 18px;font-weight:600;cursor:pointer}
+button.btn:hover{background:var(--gd)}button.del{background:var(--bad);color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{background:var(--gd);color:#fff;text-align:left;padding:8px}td{padding:8px;border-bottom:1px solid #e5e7eb}
+.tip{padding:10px 14px;border-radius:10px;margin:6px 0}
+.up{background:var(--gl);border-left:5px solid var(--green)}.down{background:#fef3c7;border-left:5px solid var(--warn)}.alert{background:#fee2e2;border-left:5px solid var(--bad)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:180px;border-bottom:2px solid #cbd5e1;padding-top:10px}
+.bar{flex:1;background:var(--green);border-radius:6px 6px 0 0;position:relative;min-height:2px}
+.bar span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:.7rem}
+.bl{display:flex;gap:8px}.bl div{flex:1;text-align:center;font-size:.7rem;color:var(--muted)}
+.page{display:none}.page.show{display:block}
+@media(max-width:700px){body{flex-direction:column}nav{width:100%;display:flex;flex-wrap:wrap;gap:4px}nav h2{width:100%}nav button{width:auto}}
+</style>
+</head>
+<body>
+<nav>
+  <h2>🌿 Smart Canteen</h2>
+  <button class="active" data-p="dash">📊 Dashboard</button>
+  <button data-p="menu">🍛 Food Menu</button>
+  <button data-p="pred">🔮 Demand Prediction</button>
+  <button data-p="waste">🗑️ Waste Tracking</button>
+  <button data-p="plan">💡 Smart Planning</button>
+  <button data-p="cost">💰 Cost Analysis</button>
+  <button data-p="sim">🧪 Scenario Simulator</button>
+  <button data-p="rep">📄 Reports</button>
+</nav>
+<main>
+
+<section id="dash" class="page show">
+  <div class="banner"><h1>Admin Dashboard</h1><p>Food preparation, waste and demand overview &nbsp;<span class="badge">SAMPLE (SYNTHETIC) DATA</span></p></div>
+  <div class="cards" id="dashCards"></div>
+  <div class="box"><h3>Daily Food Waste % (last 7 days)</h3><div class="bars" id="wasteBars"></div><div class="bl" id="wasteLbl"></div></div>
+</section>
+
+<section id="menu" class="page">
+  <div class="banner"><h1>Food Menu Management</h1><p>Add, update and delete food items</p></div>
+  <div class="box"><div class="row">
+    <div><label>Food item</label><input id="mName" placeholder="e.g. Veg Biryani"></div>
+    <div><label>Meal</label><select id="mMeal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option></select></div>
+    <div><label>Price per portion (₹)</label><input id="mPrice" type="number" min="1" value="30"></div>
+    <div><label>Portions per student</label><input id="mRate" type="number" step="0.05" min="0.05" value="0.5"></div>
+    <button class="btn" onclick="addItem()">Add Item</button>
+  </div><table id="menuTable"></table></div>
+</section>
+
+<section id="pred" class="page">
+  <div class="banner"><h1>Food Demand Prediction</h1><p>Estimate demand and recommended preparation quantity</p></div>
+  <div class="box"><div class="row">
+    <div><label>Food item</label><select id="pItem"></select></div>
+    <div><label>Day of week</label><select id="pDay"></select></div>
+    <div><label>Expected attendance</label><input id="pAtt" type="number" min="1" value="800"></div>
+    <div><label>Special event / holiday</label><select id="pEv"><option value="1">None</option><option value="0.7">Holiday / low attendance</option><option value="1.2">Special event</option></select></div>
+    <button class="btn" onclick="predict()">Predict</button>
+  </div><div id="pOut"></div>
+  <p style="color:var(--muted);font-size:.85rem">Note: this HTML demo uses a simple rule-based estimate (portions per student × attendance × day factor × event factor). The Python version uses a trained regression model evaluated with MAE, RMSE and R².</p></div>
+</section>
+
+<section id="waste" class="page">
+  <div class="banner"><h1>Food Waste Tracking</h1><p>Waste = Prepared − Served &nbsp;|&nbsp; Waste % = Waste ÷ Prepared × 100</p></div>
+  <div class="box"><div class="row">
+    <div><label>Date</label><input id="wDate" type="date"></div>
+    <div><label>Food item</label><select id="wItem"></select></div>
+    <div><label>Prepared</label><input id="wPrep" type="number" min="0" value="100"></div>
+    <div><label>Served</label><input id="wServ" type="number" min="0" value="90"></div>
+    <button class="btn" onclick="addRecord()">Save Record</button>
+  </div><table id="wasteTable"></table></div>
+</section>
+
+<section id="plan" class="page">
+  <div class="banner"><h1>Smart Food Planning</h1><p>Recommendations for the canteen manager</p></div>
+  <div class="box" id="planBox"></div>
+</section>
+
+<section id="cost" class="page">
+  <div class="banner"><h1>Cost Analysis</h1><p>Cost of food prepared, served and wasted</p></div>
+  <div class="cards" id="costCards"></div>
+  <div class="box"><h3>Cost assumptions</h3><ul>
+    <li>Food cost = price per portion × 0.6 (assumed 60% of price is ingredient cost).</li>
+    <li>"Before planner": waste % as recorded. "After planner": waste reduced by 40% (assumption).</li>
+    <li>Savings are estimates from sample data, not real canteen results.</li></ul></div>
+</section>
+
+<section id="sim" class="page">
+  <div class="banner"><h1>Scenario Simulator</h1><p>Change inputs and see the effect</p></div>
+  <div class="box"><div class="row">
+    <div><label>Food item</label><select id="sItem" onchange="loadSimPrice()"></select></div>
+    <div><label>Expected attendance</label><input id="sAtt" type="number" min="1" value="800"></div>
+    <div><label>Preparation quantity</label><input id="sPrep" type="number" min="0" value="400"></div>
+    <div><label>Food price (₹)</label><input id="sPrice" type="number" min="1" value="30"></div>
+    <button class="btn" onclick="simulate()">Simulate</button>
+  </div><div id="sOut"></div></div>
+</section>
+
+<section id="rep" class="page">
+  <div class="banner"><h1>Reports</h1><p>Item-wise waste analysis and CSV download</p></div>
+  <div class="box"><button class="btn" onclick="downloadCSV()">⬇ Download CSV</button>
+  <button class="btn" onclick="window.print()">🖨 Print / Save as PDF</button></div>
+  <div class="box"><h3>Item-wise waste</h3><table id="itemWaste"></table></div>
+  <div class="box"><h3>Weekly summary</h3><table id="weekTable"></table></div>
+</section>
+
+</main>
+<script>
+// ---------- Data (sample / synthetic) ----------
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const DAY_FACTOR={Monday:1.05,Tuesday:1.0,Wednesday:1.0,Thursday:0.98,Friday:0.9,Saturday:0.6,Sunday:0.5};
+const DEFAULT_ITEMS=[
+ {name:'Idli',meal:'Breakfast',price:20,rate:0.45},
+ {name:'Veg Meals',meal:'Lunch',price:50,rate:0.55},
+ {name:'Chapati',meal:'Dinner',price:25,rate:0.40},
+ {name:'Fried Rice',meal:'Lunch',price:45,rate:0.30}];
+let items=JSON.parse(localStorage.getItem('sc_items')||'null')||DEFAULT_ITEMS;
+let records=JSON.parse(localStorage.getItem('sc_records')||'null')||seed();
+const COST_RATIO=0.6, PLANNER_REDUCTION=0.4;
+
+function seed(){ // deterministic pseudo-random sample data for the last 14 days
+  let s=7,r=()=>{s=(s*9301+49297)%233280;return s/233280};
+  const out=[],today=new Date();
+  for(let d=14;d>=1;d--){const dt=new Date(today);dt.setDate(today.getDate()-d);
+    const day=DAYS[(dt.getDay()+6)%7],att=Math.round(850*DAY_FACTOR[day]*(0.9+r()*0.2));
+    DEFAULT_ITEMS.forEach(it=>{const need=Math.round(att*it.rate);
+      const prepared=Math.round(need*(1.1+r()*0.2));
+      out.push({date:dt.toISOString().slice(0,10),item:it.name,prepared,served:Math.min(prepared,need)})});}
+  return out;
+}
+function save(){localStorage.setItem('sc_items',JSON.stringify(items));localStorage.setItem('sc_records',JSON.stringify(records));}
+const $=id=>document.getElementById(id), inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const price=n=>(items.find(i=>i.name===n)||{price:0}).price;
+const pct=(w,p)=>p?(w/p*100):0;
+
+// ---------- Navigation ----------
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));$(b.dataset.p).classList.add('show');refresh();});
+
+// ---------- Helpers ----------
+function totals(rs){const p=rs.reduce((a,r)=>a+r.prepared,0),s=rs.reduce((a,r)=>a+r.served,0);
+  const wasteCost=rs.reduce((a,r)=>a+(r.prepared-r.served)*price(r.item)*COST_RATIO,0);
+  return{p,s,w:p-s,pct:pct(p-s,p),wasteCost,prepCost:rs.reduce((a,r)=>a+r.prepared*price(r.item)*COST_RATIO,0)};}
+function card(l,v,c=''){return `<div class="card ${c}"><div class="l">${l}</div><div class="v">${v}</div></div>`}
+function fillSelects(){['pItem','wItem','sItem'].forEach(id=>{const v=$(id).value;
+  $(id).innerHTML=items.map(i=>`<option>${i.name}</option>`).join('');if(v)$(id).value=v;});
+  $('pDay').innerHTML=DAYS.map(d=>`<option>${d}</option>`).join('');}
+
+// ---------- Dashboard ----------
+function renderDash(){
+  const t=totals(records);
+  $('dashCards').innerHTML=card('Meals prepared',t.p.toLocaleString())+card('Meals served',t.s.toLocaleString())+
+    card('Leftover',t.w.toLocaleString(),'warn')+card('Waste %',t.pct.toFixed(1)+'%','bad')+card('Money wasted',inr(t.wasteCost),'bad')+
+    card('Predicted demand (tomorrow)',tomorrowDemand().toLocaleString());
+  const dates=[...new Set(records.map(r=>r.date))].sort().slice(-7);
+  const vals=dates.map(d=>{const t=totals(records.filter(r=>r.date===d));return t.pct});
+  const max=Math.max(...vals,1);
+  $('wasteBars').innerHTML=vals.map(v=>`<div class="bar" style="height:${v/max*100}%"><span>${v.toFixed(1)}%</span></div>`).join('');
+  $('wasteLbl').innerHTML=dates.map(d=>`<div>${d.slice(5)}</div>`).join('');}
+function tomorrowDemand(){const d=new Date();d.setDate(d.getDate()+1);const day=DAYS[(d.getDay()+6)%7];
+  return Math.round(items.reduce((a,i)=>a+estimate(i,800,day,1),0));}
+
+// ---------- Menu ----------
+function renderMenu(){
+  $('menuTable').innerHTML='<tr><th>Item</th><th>Meal</th><th>Price</th><th>Portions/student</th><th></th></tr>'+
+  items.map((i,k)=>`<tr><td>${i.name}</td><td>${i.meal}</td><td>₹${i.price}</td><td>${i.rate}</td>
+   <td><button class="del" onclick="delItem(${k})">Delete</button></td></tr>`).join('');}
+function addItem(){const name=$('mName').value.trim(),price=+$('mPrice').value,rate=+$('mRate').value;
+  if(!name)return alert('Enter a food item name.');
+  if(!(price>0)||!(rate>0))return alert('Price and portions must be greater than 0.');
+  if(items.some(i=>i.name.toLowerCase()===name.toLowerCase()))return alert('Item already exists.');
+  items.push({name,meal:$('mMeal').value,price,rate});save();$('mName').value='';refresh();}
+function delItem(k){if(confirm('Delete '+items[k].name+'?')){items.splice(k,1);save();refresh();}}
+
+// ---------- Prediction ----------
+function estimate(i,att,day,ev){return att*i.rate*DAY_FACTOR[day]*ev;}  // portions per student x attendance x day x event
+function predict(){
+  const i=items.find(x=>x.name===$('pItem').value);if(!i)return alert('Add a food item first.');
+  const att=+$('pAtt').value;if(!(att>0))return alert('Enter valid attendance.');
+  const q=estimate(i,att,$('pDay').value,+$('pEv').value),rec=Math.ceil(q*1.05);
+  const past=records.filter(r=>r.item===i.name).slice(-7).reduce((a,r)=>a+r.served,0)/Math.max(1,records.filter(r=>r.item===i.name).slice(-7).length);
+  $('pOut').innerHTML=`<div class="cards">${card('Predicted quantity',Math.round(q))}${card('Recommended preparation (+5% buffer)',rec)}${card('Recent avg served',Math.round(past))}</div>`;}
+
+// ---------- Waste tracking ----------
+function renderWaste(){
+  const rs=[...records].reverse().slice(0,25);
+  $('wasteTable').innerHTML='<tr><th>Date</th><th>Item</th><th>Prepared</th><th>Served</th><th>Waste</th><th>Waste %</th></tr>'+
+  rs.map(r=>{const w=r.prepared-r.served;return `<tr><td>${r.date}</td><td>${r.item}</td><td>${r.prepared}</td><td>${r.served}</td><td>${w}</td><td>${pct(w,r.prepared).toFixed(1)}%</td></tr>`}).join('');}
+function addRecord(){const date=$('wDate').value,item=$('wItem').value,p=+$('wPrep').value,s=+$('wServ').value;
+  if(!date)return alert('Select a date.');if(!item)return alert('Add a food item first.');
+  if(!(p>=0)||!(s>=0))return alert('Quantities cannot be negative.');
+  if(s>p)return alert('Served quantity cannot be more than prepared.');
+  records.push({date,item,prepared:p,served:s});save();refresh();}
+
+// ---------- Smart planning ----------
+function renderPlan(){
+  const by={};records.forEach(r=>{(by[r.item]??={p:0,s:0});by[r.item].p+=r.prepared;by[r.item].s+=r.served});
+  const list=Object.entries(by).map(([n,v])=>({n,pct:pct(v.p-v.s,v.p)})).sort((a,b)=>b.pct-a.pct);
+  let h='';if(list.length)h+=`<div class="tip alert">Most wasted item: <b>${list[0].n}</b> (${list[0].pct.toFixed(1)}% waste). Reduce preparation by about ${Math.round(list[0].pct*0.6)}%.</div>`;
+  list.slice(1).forEach(x=>{h+=x.pct>12?`<div class="tip down">${x.n}: waste ${x.pct.toFixed(1)}% - slightly reduce preparation.</div>`:`<div class="tip up">${x.n}: waste ${x.pct.toFixed(1)}% - preparation level is good.</div>`});
+  const dw={};records.forEach(r=>{const day=DAYS[(new Date(r.date).getDay()+6)%7];(dw[day]??={p:0,s:0});dw[day].p+=r.prepared;dw[day].s+=r.served});
+  const wd=Object.entries(dw).map(([d,v])=>({d,pct:pct(v.p-v.s,v.p)})).sort((a,b)=>b.pct-a.pct)[0];
+  if(wd)h+=`<div class="tip alert">Highest-waste day: <b>${wd.d}</b> (${wd.pct.toFixed(1)}%).</div>`;
+  const tm=new Date();tm.setDate(tm.getDate()+1);const day=DAYS[(tm.getDay()+6)%7];
+  h+=DAY_FACTOR[day]>=1?`<div class="tip up">Tomorrow is ${day}: demand expected to rise - prepare a little extra.</div>`:`<div class="tip down">Tomorrow is ${day}: demand expected to fall - reduce preparation.</div>`;
+  $('planBox').innerHTML=h||'No data yet.';}
+
+// ---------- Cost ----------
+function renderCost(){const t=totals(records),after=t.wasteCost*(1-PLANNER_REDUCTION);
+  $('costCards').innerHTML=card('Food purchasing cost',inr(t.prepCost))+card('Cost of leftover food',inr(t.wasteCost),'bad')+
+   card('Waste cost after planner (est.)',inr(after))+card('Estimated savings',inr(t.wasteCost-after))+
+   card('Monthly savings (est.)',inr((t.wasteCost-after)/14*30));}
+
+// ---------- Simulator ----------
+function loadSimPrice(){const i=items.find(x=>x.name===$('sItem').value);if(i)$('sPrice').value=i.price;}
+function simulate(){const i=items.find(x=>x.name===$('sItem').value);if(!i)return alert('Add a food item first.');
+  const att=+$('sAtt').value,prep=+$('sPrep').value,pr=+$('sPrice').value;
+  if(!(att>0)||!(prep>=0)||!(pr>0))return alert('Enter valid positive values.');
+  const day=DAYS[(new Date().getDay()+6)%7],demand=Math.round(estimate(i,att,day,1)),
+   served=Math.min(prep,demand),left=prep-served,cost=pr*COST_RATIO;
+  const tip=prep<demand?`<div class="tip alert">Shortage of ${demand-prep} portions - some students may not be served.</div>`:
+    left>demand*0.1?`<div class="tip down">Over-preparing. Recommended: ${Math.ceil(demand*1.05)} portions.</div>`:`<div class="tip up">Good preparation level.</div>`;
+  $('sOut').innerHTML=`<div class="cards">${card('Predicted demand',demand)}${card('Served',served)}${card('Leftover',left,'warn')}
+   ${card('Waste %',pct(left,prep).toFixed(1)+'%','bad')}${card('Preparation cost',inr(prep*cost))}${card('Wasted cost',inr(left*cost),'bad')}</div>`+tip;}
+
+// ---------- Reports ----------
+function renderReports(){
+  const by={};records.forEach(r=>{(by[r.item]??={p:0,s:0});by[r.item].p+=r.prepared;by[r.item].s+=r.served});
+  $('itemWaste').innerHTML='<tr><th>Item</th><th>Prepared</th><th>Served</th><th>Waste</th><th>Waste %</th><th>Waste cost</th></tr>'+
+   Object.entries(by).map(([n,v])=>`<tr><td>${n}</td><td>${v.p}</td><td>${v.s}</td><td>${v.p-v.s}</td><td>${pct(v.p-v.s,v.p).toFixed(1)}%</td><td>${inr((v.p-v.s)*price(n)*COST_RATIO)}</td></tr>`).join('');
+  const dates=[...new Set(records.map(r=>r.date))].sort(),wk={};
+  dates.forEach((d,k)=>{const w='Week '+(Math.floor(k/7)+1);(wk[w]??=[]).push(...records.filter(r=>r.date===d))});
+  $('weekTable').innerHTML='<tr><th>Week</th><th>Prepared</th><th>Served</th><th>Waste</th><th>Waste %</th></tr>'+
+   Object.entries(wk).map(([w,rs])=>{const t=totals(rs);return `<tr><td>${w}</td><td>${t.p}</td><td>${t.s}</td><td>${t.w}</td><td>${t.pct.toFixed(1)}%</td></tr>`}).join('');}
+function downloadCSV(){const rows=['date,item,prepared,served,waste,waste_percent'].concat(
+  records.map(r=>`${r.date},${r.item},${r.prepared},${r.served},${r.prepared-r.served},${pct(r.prepared-r.served,r.prepared).toFixed(1)}`));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='food_waste_report.csv';a.click();}
+
+// ---------- Start ----------
+function refresh(){fillSelects();renderDash();renderMenu();renderWaste();renderPlan();renderCost();renderReports();loadSimPrice();}
+$('wDate').valueAsDate=new Date();refresh();
+</script>
+</body>
+</html>
